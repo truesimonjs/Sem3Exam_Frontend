@@ -3,7 +3,7 @@ const hourlyPricePattern = [
   0.82, 0.66, 0.71, 0.96, 1.18, 1.38, 1.58, 1.62, 1.51, 1.37, 1.22, 1.1,
 ]
 
-export function createMockHourlyPrices(date) {
+function createMockHourlyPrices(date) {
   const weekdayAdjustment = (date.getDay() - 3) * 0.025
   const dateAdjustment = ((date.getMonth() * 31 + date.getDate()) % 5 - 2) * 0.015
   const adjustment = weekdayAdjustment + dateAdjustment

@@ -1,13 +1,11 @@
-import { createMockHourlyPrices } from './mockChartPrices.js'
-
-export function createChartData(hourlyPrices) {
+function createChartData(hourlyPrices) {
   return {
     categories: hourlyPrices.map((_, hour) => `${String(hour).padStart(2, '0')}:00`),
     values: [...hourlyPrices],
   }
 }
 
-export function createWeekChartData(date) {
+function createWeekChartData(date) {
   const firstDay = new Date(date)
   const daysSinceMonday = (firstDay.getDay() + 6) % 7
   firstDay.setDate(firstDay.getDate() - daysSinceMonday)
