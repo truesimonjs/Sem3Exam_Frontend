@@ -1013,27 +1013,110 @@
   background: #f4f7f5;
 }
 
+:where(.profile-page) .profile-page-heading,
+:where(.profile-page) .profile-layout {
+  max-width: 1120px;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+:where(.profile-page) .profile-page-heading {
+  margin-bottom: 1.5rem;
+}
+
+:where(.profile-page) .profile-page-heading h1 {
+  margin: 0;
+  color: #173a35;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+:where(.profile-page) .profile-page-heading p {
+  margin: 0.3rem 0 0;
+  color: #81908b;
+  font-size: 0.875rem;
+}
+
+:where(.profile-page) .profile-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+
+:where(.profile-page) .profile-tabs,
 :where(.profile-page) .profile-card {
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 1.5rem;
   border: 1px solid #dce5e1;
   border-radius: 0.65rem;
   background: #fff;
+  box-shadow: 0 1px 2px rgb(23 58 53 / 3%);
+}
+
+:where(.profile-page) .profile-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.45rem;
+}
+
+:where(.profile-page) .profile-tab {
+  padding: 0.65rem 0.75rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: #465651;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: left;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+:where(.profile-page) .profile-tab:hover {
+  background: #f2f7f5;
+  color: #08785f;
+}
+
+:where(.profile-page) .profile-tab--active {
+  background: #e7f3ef;
+  color: #08785f;
+}
+
+:where(.profile-page) .profile-tab:focus-visible {
+  outline: 2px solid #75b9a5;
+  outline-offset: 2px;
+}
+
+:where(.profile-page) .profile-panels {
+  min-width: 0;
+}
+
+:where(.profile-page) .profile-card {
+  padding: 1.5rem;
+}
+
+:where(.profile-page) .profile-card form {
+  margin: 0;
+}
+
+:where(.profile-page) .profile-card form > .section-heading {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e3eae7;
 }
 
 :where(.profile-page) .load-message {
-  max-width: 760px;
-  margin: 1rem auto;
+  margin: 0;
   color: #52665f;
   font-size: 0.875rem;
+}
+
+:where(.profile-page) .profile-card > .load-message {
+  margin-top: 1rem;
 }
 
 :where(.profile-page) .section-heading {
   margin-bottom: 1rem;
 }
 
-:where(.profile-page) .section-heading h1,
 :where(.profile-page) .section-heading h2 {
   margin: 0;
   color: #173a35;
@@ -1066,12 +1149,6 @@
 :where(.profile-page) .form-select:focus {
   border-color: #75b9a5;
   box-shadow: 0 0 0 0.2rem rgb(8 120 95 / 15%);
-}
-
-:where(.profile-page) .threshold-section {
-  margin-top: 1.5rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid #e3eae7;
 }
 
 :where(.profile-page) .threshold-control {
@@ -1144,8 +1221,6 @@
   align-items: center;
   gap: 1rem;
   margin-top: 1.25rem;
-  padding-top: 1rem;
-  border-top: 1px solid #e3eae7;
 }
 
 :where(.profile-page) .save-button {
@@ -1167,6 +1242,53 @@
   font-size: 0.8rem;
 }
 
+:where(.profile-page) .start-results-table {
+  margin: 0;
+  color: #38524b;
+  font-size: 0.8rem;
+  vertical-align: middle;
+}
+
+:where(.profile-page) .start-results-table thead th {
+  color: #52665f;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+:where(.profile-page) .start-results-table tbody th {
+  color: #173a35;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+:where(.profile-page) .difference--high {
+  color: #c83d3d !important;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+:where(.profile-page) .difference--low {
+  color: #08785f !important;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 767.98px) {
+  :where(.profile-page) .profile-layout {
+    grid-template-columns: 1fr;
+  }
+
+  :where(.profile-page) .profile-tabs {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+
+  :where(.profile-page) .profile-tab {
+    flex: 1 0 auto;
+    text-align: center;
+  }
+}
+
 @media (max-width: 575.98px) {
   .profile-page {
     padding: 1rem;
@@ -1174,6 +1296,11 @@
 
   :where(.profile-page) .profile-card {
     padding: 1rem;
+  }
+
+  :where(.profile-page) .profile-tab {
+    padding: 0.6rem 0.5rem;
+    font-size: 0.72rem;
   }
 }
 

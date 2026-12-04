@@ -14,7 +14,8 @@ Routes use hash navigation: `#/`, `#/profil`, `#/login` and `#/register`.
 - `js/main.js`: Vue app creation
 - `js/components/`: globally registered reusable components
 - `js/views/`: globally registered page components
-- `js/lib/`: existing data helpers and fixtures
+- `js/lib/fetch/`: data retrieval functions, including API-backed start results
+- `js/lib/helper/`: chart data and mock-price helpers
 - `js/router.js`: Vue Router routes
 - `css/styles.css`: original component styles, scoped by page/component selectors
 
