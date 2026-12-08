@@ -11,8 +11,9 @@ app.component("login-view", {
       this.isLoading = true
       try {
         await new Promise(resolve => setTimeout(resolve, 1000))
-        const data = await axios.post("https://localhost:7235/api/auth/login", this.credentials);
-        localStorage.setItem('stromAlertToken', data.data.token);
+        const token = await fetchLogin(this.credentials)
+        localStorage.setItem('stromAlertToken', token)
+        window.dispatchEvent(new Event('auth-state-changed'))
         await this.$router.push('/');
       } catch (error) {
         if (error.response && error.response.status === 401) {

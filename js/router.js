@@ -9,4 +9,10 @@ var router = VueRouter.createRouter({
   ],
 });
 
+router.beforeEach((to) => {
+  if (to.name === 'profil' && !getAuthToken()) {
+    return { name: 'login' }
+  }
+})
+
 app.use(router);

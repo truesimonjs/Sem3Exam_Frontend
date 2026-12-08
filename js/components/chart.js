@@ -1,6 +1,8 @@
 app.component("price-chart", {
   props: {
-    hourlyPrices: { type: Array, required: true },
+    quarterHourlyPrices: { type: Array, required: true },
+    priceArea: { type: String, required: true },
+    priceThresholds: { type: Object, required: true },
   },
   data() {
     const today = new Date();
@@ -12,6 +14,12 @@ app.component("price-chart", {
       selectedWeek: [monday, sunday],
       selectedDay: today,
       activeView: 'day',
+      showQuarterHourly: false,
+      selectedDayPrices: null,
+      selectedWeekPrices: null,
+      isLoadingPrices: false,
+      priceLoadError: null,
+      priceRequestId: 0,
       priceChart: null,
     };
   },
@@ -31,15 +39,27 @@ app.component("price-chart", {
         this.selectedDay.getDate() === now.getDate()
       )
     },
-    selectedDayPrices() {
+    displayedDayPrices() {
       return this.isSelectedDayToday
-        ? this.hourlyPrices
-        : createMockHourlyPrices(this.selectedDay);
+        ? this.quarterHourlyPrices
+        : this.selectedDayPrices || []
+    },
+    quarterHourlyChartData() {
+      const quarterHourlyPrices = this.displayedDayPrices
+      const now = new Date()
+      const currentQuarterHour = Math.floor((now.getHours() * 60 + now.getMinutes()) / 15)
+
+      return createQuarterHourlyChartData(
+        quarterHourlyPrices,
+        this.isSelectedDayToday ? currentQuarterHour : 0,
+      )
     },
     chartData() {
       return this.activeView === 'week'
-        ? createWeekChartData(this.weekDate)
-        : createChartData(this.selectedDayPrices);
+        ? createWeekChartData(this.weekDate, this.selectedWeekPrices || [])
+        : this.showQuarterHourly
+          ? this.quarterHourlyChartData
+          : createChartData(averageQuarterHourlyPrices(this.displayedDayPrices));
     },
     formattedDay() {
       return new Intl.DateTimeFormat('da-DK', {
@@ -66,15 +86,109 @@ app.component("price-chart", {
     chartTitle() {
       return this.activeView === 'week' ? 'Prisudvikling for ugen' : 'Prisudvikling for dagen';
     },
+    chartColumnWidth() {
+      if (this.activeView === 'week') return '48%'
+      return this.showQuarterHourly ? '35%' : '65%'
+    },
     chartDescription() {
       return this.activeView === 'week'
-        ? `Demodata · gennemsnitspris pr. dag · ${this.formattedWeek} · kr./kWh`
-        : `${this.isSelectedDayToday ? '' : 'Demodata · '}Pris pr. time · ${this.formattedDay} · kr./kWh`;
+        ? `Gennemsnitspris pr. dag · ${this.formattedWeek} · kr./kWh`
+        : `${
+            this.showQuarterHourly ? 'Pris hvert 15. minut' : 'Pris pr. time'
+          } · ${this.formattedDay} · kr./kWh`;
     },
   },
   methods: {
     formatPrice(value) {
       return Number(value).toFixed(2).replace('.', ',');
+    },
+    formatHour(hour) {
+      return String(hour % 24).padStart(2, '0')
+    },
+    formatQuarterHour(interval) {
+      const normalizedInterval = interval % 96
+      const hour = Math.floor(normalizedInterval / 4)
+      const minute = (normalizedInterval % 4) * 15
+      return `${this.formatHour(hour)}:${String(minute).padStart(2, '0')}`
+    },
+    getPriceLevel(price) {
+      if (!Number.isFinite(price)) return 'Ingen prisdata'
+      if (price < this.priceThresholds.goodPrice) return 'God pris'
+      if (price > this.priceThresholds.expensivePrice) return 'Dyr pris'
+      return 'Middel pris'
+    },
+    getPriceColor(price) {
+      const priceLevel = this.getPriceLevel(price)
+      if (priceLevel === 'God pris') return '#07855f'
+      if (priceLevel === 'Dyr pris') return '#d74b4b'
+      return '#d78a00'
+    },
+    createQuarterHourlyTooltipRows(prices, startQuarterHour) {
+      return prices
+        .map(
+          (price, index) => `
+            <li>
+              <span>${this.formatQuarterHour(startQuarterHour + index)}–${this.formatQuarterHour(
+                startQuarterHour + index + 1,
+              )}</span>
+              <strong>${this.formatPrice(price)} kr./kWh</strong>
+            </li>`,
+        )
+        .join('')
+    },
+    createHourlyTooltipRows(prices) {
+      return prices
+        .map(
+          (price, hour) => `
+            <li>
+              <span>${this.formatHour(hour)}:00–${this.formatHour((hour + 1) % 24)}:00</span>
+              <strong>${this.formatPrice(price)} kr./kWh</strong>
+            </li>`,
+        )
+        .join('')
+    },
+    createTooltip({ series, seriesIndex, dataPointIndex }) {
+      const price = series[seriesIndex][dataPointIndex]
+      if (!Number.isFinite(price)) return ''
+
+      const label = this.chartData.categories[dataPointIndex]
+      if (this.activeView === 'week') {
+        const dayPrices = this.selectedWeekPrices[dataPointIndex] || []
+        const hourlyPrices = averageQuarterHourlyPrices(dayPrices)
+
+        return `
+          <div class="price-chart-tooltip">
+            <h3>${label}</h3>
+            <p class="price-chart-tooltip-summary">Dagsgennemsnit: ${this.formatPrice(price)} kr./kWh</p>
+            <strong>Gennemsnit pr. time</strong>
+            <ul>${this.createHourlyTooltipRows(hourlyPrices)}</ul>
+          </div>`
+      }
+
+      const dayPrices = this.displayedDayPrices
+      const [firstHour, firstMinute] = this.showQuarterHourly
+        ? this.quarterHourlyChartData.categories[0].split(':').map(Number)
+        : [0, 0]
+      const startQuarterHour = this.showQuarterHourly
+        ? firstHour * 4 + firstMinute / 15 + dataPointIndex
+        : dataPointIndex * 4
+      const hourStart = Math.floor(startQuarterHour / 4) * 4
+      const hourlyPrices = dayPrices.slice(hourStart, hourStart + 4)
+      const hourlyAverage =
+        hourlyPrices.reduce((total, quarterPrice) => total + quarterPrice, 0) / hourlyPrices.length
+      const summary = this.showQuarterHourly
+        ? `Pris i intervallet: ${this.formatPrice(price)} kr./kWh<br>Gennemsnit for timen: ${this.formatPrice(
+            hourlyAverage,
+          )} kr./kWh`
+        : `Timegennemsnit: ${this.formatPrice(price)} kr./kWh`
+
+      return `
+        <div class="price-chart-tooltip">
+          <h3>${label}</h3>
+          <p class="price-chart-tooltip-summary">${summary}</p>
+          <strong>Priser hvert 15. minut</strong>
+          <ul>${this.createQuarterHourlyTooltipRows(hourlyPrices, hourStart)}</ul>
+        </div>`
     },
     createChartOptions(data) {
       return {
@@ -94,11 +208,13 @@ app.component("price-chart", {
         plotOptions: {
           bar: {
             horizontal: false,
-            columnWidth: this.activeView === 'week' ? '48%' : '65%',
+            distributed: true,
+            columnWidth: this.chartColumnWidth,
             borderRadius: 3,
           },
         },
-        colors: ['#07855f'],
+        colors: data.values.map((price) => this.getPriceColor(price)),
+        legend: { show: false },
         dataLabels: { enabled: false },
         grid: {
           borderColor: '#e8eeeb',
@@ -111,6 +227,13 @@ app.component("price-chart", {
           axisTicks: { show: false },
           labels: {
             rotate: this.activeView === 'week' ? 0 : -45,
+            formatter: (value) =>
+              this.activeView === 'day' &&
+              this.showQuarterHourly &&
+              value !== this.quarterHourlyChartData.categories[0] &&
+              !String(value).endsWith(':00')
+                ? ''
+                : value,
             style: { fontSize: '10px' },
           },
         },
@@ -122,9 +245,7 @@ app.component("price-chart", {
           },
         },
         tooltip: {
-          y: {
-            formatter: (value) => `${this.formatPrice(value)} kr./kWh`,
-          },
+          custom: (context) => this.createTooltip(context),
         },
       }
     },
@@ -135,11 +256,64 @@ app.component("price-chart", {
 
       if (date instanceof Date) {
         this.activeView = 'week'
+        this.loadWeekPrices(date)
       }
     },
     selectDay(value) {
       if (value instanceof Date) {
         this.activeView = 'day'
+        this.loadDayPrices(value)
+      }
+    },
+    async loadDayPrices(date) {
+      const requestId = ++this.priceRequestId
+      if (
+        date.getFullYear() === new Date().getFullYear() &&
+        date.getMonth() === new Date().getMonth() &&
+        date.getDate() === new Date().getDate()
+      ) {
+        this.selectedDayPrices = this.quarterHourlyPrices
+        this.priceLoadError = null
+        this.isLoadingPrices = false
+        return
+      }
+
+      this.isLoadingPrices = true
+      this.selectedDayPrices = null
+      this.priceLoadError = null
+
+      try {
+        const prices = await fetchPricesForPeriod(date, 'day', this.priceArea)
+        if (requestId !== this.priceRequestId) return
+        this.selectedDayPrices = prices
+        if (prices.length === 0) this.priceLoadError = 'Ingen prisdata for den valgte dag.'
+      } catch (error) {
+        if (requestId !== this.priceRequestId) return
+        console.error('Unable to load prices for selected day', error)
+        this.priceLoadError = 'Prisdata kunne ikke indlæses for den valgte dag.'
+      } finally {
+        if (requestId === this.priceRequestId) this.isLoadingPrices = false
+      }
+    },
+    async loadWeekPrices(date) {
+      const requestId = ++this.priceRequestId
+      this.isLoadingPrices = true
+      this.selectedWeekPrices = null
+      this.priceLoadError = null
+
+      try {
+        const prices = await fetchPricesForPeriod(date, 'week', this.priceArea)
+        if (requestId !== this.priceRequestId) return
+        this.selectedWeekPrices = prices
+        if (prices.every((dayPrices) => dayPrices.length === 0)) {
+          this.priceLoadError = 'Ingen prisdata for den valgte uge.'
+        }
+      } catch (error) {
+        if (requestId !== this.priceRequestId) return
+        console.error('Unable to load prices for selected week', error)
+        this.priceLoadError = 'Prisdata kunne ikke indlæses for den valgte uge.'
+      } finally {
+        if (requestId === this.priceRequestId) this.isLoadingPrices = false
       }
     },
   },
@@ -155,21 +329,38 @@ app.component("price-chart", {
 
           this.priceChart.updateOptions({
             series: [{ name: 'Strømpris', data: data.values }],
+            colors: data.values.map((price) => this.getPriceColor(price)),
+            plotOptions: {
+              bar: {
+                columnWidth: this.chartColumnWidth,
+              },
+            },
             xaxis: {
               categories: data.categories,
               labels: {
                 rotate: this.activeView === 'week' ? 0 : -45,
+                formatter: (value) =>
+                  this.activeView === 'day' &&
+                  this.showQuarterHourly &&
+                  value !== this.quarterHourlyChartData.categories[0] &&
+                  !String(value).endsWith(':00')
+                    ? ''
+                    : value,
                 style: { fontSize: '10px' },
-              },
-            },
-            plotOptions: {
-              bar: {
-                columnWidth: this.activeView === 'week' ? '48%' : '65%',
               },
             },
           })
         },
         deep: true,
+    },
+    priceThresholds: {
+      handler() {
+        if (!this.priceChart) return
+        this.priceChart.updateOptions({
+          colors: this.chartData.values.map((price) => this.getPriceColor(price)),
+        })
+      },
+      deep: true,
     },
   },
   beforeUnmount() {
@@ -214,13 +405,22 @@ app.component("price-chart", {
           </label>
         </div>
 
+        <label v-if="activeView === 'day'" class="quarter-hour-toggle">
+          <input v-model="showQuarterHourly" type="checkbox">
+          <span>Vis priser hvert 15. minut</span>
+        </label>
+
+        <p v-if="isLoadingPrices" class="load-message" role="status">Indlæser prisdata...</p>
+        <p v-else-if="priceLoadError" class="load-message" role="status">{{ priceLoadError }}</p>
         <div
           ref="chartElement"
           role="img"
           :aria-label="
             activeView === 'week'
               ? 'Gennemsnitlige strømpriser pr. dag for den valgte uge'
-              : 'Strømpriser fordelt på timer for den valgte dag'
+              : showQuarterHourly
+                ? 'Strømpriser fordelt på 15-minutters intervaller for den valgte dag'
+                : 'Strømpriser fordelt på timer for den valgte dag'
           "
         ></div>
       </section>
