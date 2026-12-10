@@ -1,18 +1,3 @@
-const app = Vue.createApp({
-    data() {
-        return {
-            intro: 'Welcome to my Vue template',
-        }
-    },
-    methods: {
-        myMethod(){
+var app = Vue.createApp({});
 
-        },
-    },
-    computed: {
-        myComputed() {
-            return ''
-        },
-        
-    }
-})
+app.component("vue-date-picker", VueDatePicker);
