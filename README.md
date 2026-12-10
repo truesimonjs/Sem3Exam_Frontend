@@ -19,6 +19,6 @@ Routes use hash navigation: `#/`, `#/profil`, `#/login` and `#/register`.
 - `js/router.js`: Vue Router routes
 - `css/styles.css`: original component styles, scoped by page/component selectors
 
-The authentication API is served from `https://localhost:7235/api/auth`; power prices are loaded from `https://localhost:7235/api/PowerPrice/{area}/{date}`. API prices are converted from DKK/MWh to the dashboard's kr./kWh units. Start the existing backend and ensure its CORS and HTTPS configuration permits the static frontend origin. Signed-in users use their profile price area; visitors default to `dk1`. The profile fixture, registration placeholder and unconnected logout button are unchanged. The login token is not printed to the console.
+The authentication API is served from `https://sem3examapi-epe2azbde0gydud3.norwayeast-01.azurewebsites.net/api/auth`; power prices are loaded from `https://sem3examapi-epe2azbde0gydud3.norwayeast-01.azurewebsites.net/api/PowerPrice/{area}/{date}`. API prices are converted from DKK/MWh to the dashboard's kr./kWh units. Signed-in users use their profile price area; visitors default to `dk1`. The profile fixture, registration placeholder and unconnected logout button are unchanged. The login token is not printed to the console.
 
 Vue Datepicker v11 is used because it provides a browser-global build; Vue Router 4 and ApexCharts 5 use browser-global CDN builds. No CI or tests are configured in this example.

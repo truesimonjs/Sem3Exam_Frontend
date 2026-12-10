@@ -3,7 +3,7 @@ function getAuthToken() {
 }
 
 async function fetchLogin(credentials) {
-  const response = await axios.post('https://localhost:7235/api/auth/login', credentials)
+  const response = await axios.post('https://sem3examapi-epe2azbde0gydud3.norwayeast-01.azurewebsites.net/api/auth/login', credentials)
   const token = response.data && response.data.token
 
   if (typeof token !== 'string' || token.length === 0) {
@@ -19,7 +19,7 @@ async function fetchCurrentUser() {
     throw new Error('An authentication token is required to fetch the current user.')
   }
 
-  const response = await axios.get('https://localhost:7235/api/auth/me', {
+  const response = await axios.get('https://sem3examapi-epe2azbde0gydud3.norwayeast-01.azurewebsites.net/api/auth/me', {
     headers: { Authorization: `Bearer ${token}` },
   })
   const user = response.data

@@ -1,4 +1,4 @@
-const powerPriceApiUrl = 'https://localhost:7235/api/PowerPrice'
+const powerPriceApiUrl = 'https://sem3examapi-epe2azbde0gydud3.norwayeast-01.azurewebsites.net/api/PowerPrice'
 
 function formatPowerPriceDate(date) {
   if (!(date instanceof Date) || !Number.isFinite(date.getTime())) {

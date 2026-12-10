@@ -18,7 +18,7 @@ async function updateProfileData(profile, priceThresholds) {
   }
 
   const response = await axios.put(
-    'https://localhost:7235/api/auth/me',
+    'https://sem3examapi-epe2azbde0gydud3.norwayeast-01.azurewebsites.net/api/auth/me',
     {
       username: profile.username,
       priceArea: profile.priceArea,

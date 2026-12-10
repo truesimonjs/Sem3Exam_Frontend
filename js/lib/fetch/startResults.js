@@ -1,5 +1,5 @@
 async function fetchStartResults() {
-  const response = await axios.get("http://localhost:5219/api/Start");
+  const response = await axios.get("https://sem3examapi-epe2azbde0gydud3.norwayeast-01.azurewebsites.net/api/Start");
   if (!Array.isArray(response.data)) {
     throw new Error("The start endpoint returned an invalid daily price summary list.");
   }

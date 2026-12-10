@@ -101,6 +101,9 @@ app.component("strom-view", {
       const priceArea = profileData.profile ? profileData.profile.priceArea : 'DK1'
       const prices = await fetchPricesForPeriod(today, 'day', priceArea)
       const { goodPrice, expensivePrice } = profileData.priceThresholds
+      
+      console.log(!Number.isFinite(goodPrice), !Number.isFinite(expensivePrice), goodPrice >= expensivePrice, !Array.isArray(prices), prices.length !== 96, prices.some((price) => !Number.isFinite(price)))
+
       if (
         !Number.isFinite(goodPrice) ||
         !Number.isFinite(expensivePrice) ||
@@ -111,6 +114,7 @@ app.component("strom-view", {
       ) {
         throw new Error('Daily prices and profile thresholds must be valid.')
       }
+
 
       this.priceArea = priceArea
       this.priceThresholds = profileData.priceThresholds
