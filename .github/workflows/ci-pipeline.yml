@@ -1,0 +1,44 @@
+name: Selenium CI Pipeline
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Hent kildekode
+      uses: actions/checkout@v4
+      with:
+        path: frontend
+
+    - name: Hent Selenium tests
+      uses: actions/checkout@v4
+      with:
+        repository: agersk0v/Sem3Exam_Selenium
+        ref: main
+        path: tests
+
+    - name: Opsæt .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '10.0.x'
+
+    - name: Restore dependencies
+      run: dotnet restore tests/selenium/selenium.csproj
+
+    - name: Byg koden
+      run: dotnet build tests/selenium/selenium.csproj --no-restore
+
+    - name: Start frontend
+      working-directory: frontend
+      run: |
+        python3 -m http.server 5173 &
+        sleep 5
+
+    - name: Kør Selenium Tests
+      run: dotnet test tests/selenium/selenium.csproj --no-build --verbosity normal
