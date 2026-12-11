@@ -126,24 +126,24 @@ app.component("price-chart", {
     createQuarterHourlyTooltipRows(prices, startQuarterHour) {
       return prices
         .map(
-          (price, index) => `
+          (price, index) => Number.isFinite(price) ? `
             <li>
               <span>${this.formatQuarterHour(startQuarterHour + index)}–${this.formatQuarterHour(
                 startQuarterHour + index + 1,
               )}</span>
               <strong>${this.formatPrice(price)} kr./kWh</strong>
-            </li>`,
+            </li>` : '',
         )
         .join('')
     },
     createHourlyTooltipRows(prices) {
       return prices
         .map(
-          (price, hour) => `
+          (price, hour) => Number.isFinite(price) ? `
             <li>
               <span>${this.formatHour(hour)}:00–${this.formatHour((hour + 1) % 24)}:00</span>
               <strong>${this.formatPrice(price)} kr./kWh</strong>
-            </li>`,
+            </li>` : '',
         )
         .join('')
     },
@@ -174,12 +174,15 @@ app.component("price-chart", {
         : dataPointIndex * 4
       const hourStart = Math.floor(startQuarterHour / 4) * 4
       const hourlyPrices = dayPrices.slice(hourStart, hourStart + 4)
-      const hourlyAverage =
-        hourlyPrices.reduce((total, quarterPrice) => total + quarterPrice, 0) / hourlyPrices.length
+      const availableHourlyPrices = hourlyPrices.filter(Number.isFinite)
+      const hourlyAverage = availableHourlyPrices.length
+        ? availableHourlyPrices.reduce((total, quarterPrice) => total + quarterPrice, 0) /
+          availableHourlyPrices.length
+        : null
       const summary = this.showQuarterHourly
-        ? `Pris i intervallet: ${this.formatPrice(price)} kr./kWh<br>Gennemsnit for timen: ${this.formatPrice(
-            hourlyAverage,
-          )} kr./kWh`
+        ? `Pris i intervallet: ${this.formatPrice(price)} kr./kWh<br>Gennemsnit for timen: ${
+            hourlyAverage === null ? '—' : `${this.formatPrice(hourlyAverage)} kr./kWh`
+          }`
         : `Timegennemsnit: ${this.formatPrice(price)} kr./kWh`
 
       return `
@@ -286,7 +289,9 @@ app.component("price-chart", {
         const prices = await fetchPricesForPeriod(date, 'day', this.priceArea)
         if (requestId !== this.priceRequestId) return
         this.selectedDayPrices = prices
-        if (prices.length === 0) this.priceLoadError = 'Ingen prisdata for den valgte dag.'
+        if (!prices.some(Number.isFinite)) {
+          this.priceLoadError = 'Ingen prisdata for den valgte dag.'
+        }
       } catch (error) {
         if (requestId !== this.priceRequestId) return
         console.error('Unable to load prices for selected day', error)
@@ -305,7 +310,7 @@ app.component("price-chart", {
         const prices = await fetchPricesForPeriod(date, 'week', this.priceArea)
         if (requestId !== this.priceRequestId) return
         this.selectedWeekPrices = prices
-        if (prices.every((dayPrices) => dayPrices.length === 0)) {
+        if (prices.every((dayPrices) => !dayPrices.some(Number.isFinite))) {
           this.priceLoadError = 'Ingen prisdata for den valgte uge.'
         }
       } catch (error) {
