@@ -1,16 +1,13 @@
 app.component("login-view", {
   data() {
     return {
-      credentials: { username: '', password: '', rememberMe: false },
+      credentials: { username: '', password: '' },
       isLoading: false,
       loginMessage: '',
     };
   },
   methods: {
     submitLogin,
-    showPasswordRecoveryMessage() {
-      this.loginMessage = 'Nulstilling af adgangskode er ikke tilgængelig endnu.'
-    },
   },
   template: `
     <main class="login-view">
@@ -48,16 +45,6 @@ app.component("login-view", {
                   autocomplete="current-password"
                   required
                 >
-              </div>
-
-              <div class="login-options">
-                <label class="remember-option">
-                  <input v-model="credentials.rememberMe" class="form-check-input" type="checkbox">
-                  <span>Husk mig</span>
-                </label>
-                <button class="recovery-button" type="button" @click="showPasswordRecoveryMessage">
-                  Glemt adgangskode?
-                </button>
               </div>
 
               <button v-if="!isLoading" class="btn login-submit" type="submit">Log ind</button>

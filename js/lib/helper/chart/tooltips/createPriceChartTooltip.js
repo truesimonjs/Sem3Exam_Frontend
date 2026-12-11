@@ -34,8 +34,8 @@ function createPriceChartTooltip(
     ? firstHour * 4 + firstMinute / 15 + dataPointIndex
     : dataPointIndex * 4
   const hourStart = Math.floor(startQuarterHour / 4) * 4
-  const hourlyPrices = dayPrices.slice(hourStart, hourStart + 4)
-  const availableHourlyPrices = hourlyPrices.filter(Number.isFinite)
+  const quarterHourlyPrices = dayPrices.slice(hourStart, hourStart + 4)
+  const availableHourlyPrices = quarterHourlyPrices.filter(Number.isFinite)
   const hourlyAverage = availableHourlyPrices.length
     ? availableHourlyPrices.reduce((total, quarterPrice) => total + quarterPrice, 0) /
       availableHourlyPrices.length
@@ -51,6 +51,6 @@ function createPriceChartTooltip(
       <h3>${label}</h3>
       <p class="price-chart-tooltip-summary">${summary}</p>
       <strong>Priser hvert 15. minut</strong>
-      <ul>${createQuarterHourlyTooltipRows(hourlyPrices, hourStart)}</ul>
+      <ul>${createQuarterHourlyTooltipRows(quarterHourlyPrices, hourStart)}</ul>
     </div>`
 }
