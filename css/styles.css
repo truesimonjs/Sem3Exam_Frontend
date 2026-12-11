@@ -308,6 +308,7 @@
   color: #fff;
   font-size: 0.9rem;
   font-weight: 700;
+  text-decoration: none;
 }
 
 :where(.login-promo) .login-brand-mark {
@@ -781,43 +782,9 @@
   box-shadow: 0 0 0 0.2rem rgb(8 120 95 / 15%);
 }
 
-:where(.login-view) .login-options {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin: 0.75rem 0 0.9rem;
-}
-
-:where(.login-view) .remember-option {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: #5d7069;
-  font-size: 0.7rem;
-  white-space: nowrap;
-}
-
-:where(.login-view) .remember-option .form-check-input {
-  margin: 0;
-}
-
-:where(.login-view) .recovery-button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: #08785f;
-  font-size: 0.7rem;
-  font-weight: 600;
-}
-
-:where(.login-view) .recovery-button:hover {
-  color: #055e49;
-  text-decoration: underline;
-}
-
 :where(.login-view) .login-submit {
   width: 100%;
+  margin-top: 0.9rem;
   padding: 0.55rem 1rem;
   background: #08785f;
   color: #fff;
@@ -869,17 +836,6 @@
 
   :where(.login-view) .login-side {
     padding: 2rem 1.25rem;
-  }
-}
-
-@media (max-width: 420px) {
-  :where(.login-view) .login-options {
-    gap: 0.4rem;
-  }
-
-  :where(.login-view) .recovery-button,
-:where(.login-view) .remember-option {
-    font-size: 0.65rem;
   }
 }
 

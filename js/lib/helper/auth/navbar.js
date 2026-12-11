@@ -32,5 +32,5 @@ async function logoutNavbarUser() {
   this.isAuthenticated = false
   this.currentUser = null
   window.dispatchEvent(new Event('auth-state-changed'))
-  await this.$router.push('/login')
+  await this.$router.push('/')
 }

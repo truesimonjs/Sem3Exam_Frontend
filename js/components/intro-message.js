@@ -1,14 +1,14 @@
 app.component("intro-message", {
   template: `
     <aside class="login-promo">
-        <div class="login-brand">
+        <router-link class="login-brand" to="/" aria-label="Strøm-Alert – gå til forsiden">
           <span class="login-brand-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="currentColor">
               <path d="M13.2 2 4.7 13h5.8l-.8 9L19.3 11h-5.8l-.3-9Z" />
             </svg>
           </span>
           <span>Strøm-Alert</span>
-        </div>
+        </router-link>
 
         <div class="login-promo-copy">
           <p class="login-eyebrow">BRUG STRØMMEN SMARTE</p>
