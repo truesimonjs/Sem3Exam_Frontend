@@ -36,12 +36,12 @@ jobs:
 
     - name: Start frontend og kør Selenium Tests
       run: |
-        python3 -m http.server 5173 --directory frontend &
+        python3 -m http.server 5500 --directory frontend &
         SERVER_PID=$!
         trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
 
         sleep 5
 
-        curl --fail http://localhost:5173/
+        curl --fail http://localhost:5500/
 
         dotnet test tests/selenium/selenium.csproj --no-build --verbosity normal
