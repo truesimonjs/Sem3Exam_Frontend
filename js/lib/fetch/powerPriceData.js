@@ -25,7 +25,7 @@ async function fetchPowerPricesForDay(date, area) {
     throw new Error('The power-price endpoint returned an invalid response.')
   }
 
-  return response.data
+  const records = response.data
     .map((record) => {
       const timeDK = record && (record.timeDK ?? record.TimeDK)
       const price = record && (record.dayAheadPriceDKK ?? record.DayAheadPriceDKK)
@@ -38,7 +38,22 @@ async function fetchPowerPricesForDay(date, area) {
       return { timestamp, price: price / 1000 }
     })
     .sort((left, right) => left.timestamp - right.timestamp)
-    .map((record) => record.price)
+
+  const quarterHourlyPrices = Array(96).fill(null)
+  records.forEach(({ timestamp, price }) => {
+    if (
+      timestamp.getFullYear() !== date.getFullYear() ||
+      timestamp.getMonth() !== date.getMonth() ||
+      timestamp.getDate() !== date.getDate()
+    ) {
+      return
+    }
+
+    const interval = timestamp.getHours() * 4 + Math.floor(timestamp.getMinutes() / 15)
+    quarterHourlyPrices[interval] = price
+  })
+
+  return quarterHourlyPrices
 }
 
 async function fetchPricesForPeriod(date = new Date(), period = 'day', area = 'dk1') {
