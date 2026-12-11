@@ -1,3 +1,5 @@
+// this is not a real registration form, just a placeholder
+
 app.component("register-view", {
   data() {
     return {
