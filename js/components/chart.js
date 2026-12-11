@@ -69,19 +69,7 @@ app.component("price-chart", {
       }).format(this.selectedDay);
     },
     formattedWeek() {
-      const start = new Date(this.weekDate)
-      const weekday = (start.getDay() + 6) % 7
-      start.setDate(start.getDate() - weekday)
-      const end = new Date(start)
-      end.setDate(start.getDate() + 6)
-
-      const formatRangeDate = (date) =>
-        new Intl.DateTimeFormat('da-DK', {
-          day: 'numeric',
-          month: 'short',
-        }).format(date)
-
-      return `${formatRangeDate(start)} – ${formatRangeDate(end)}`
+      return formatChartWeekRange(this.weekDate)
     },
     chartTitle() {
       return this.activeView === 'week' ? 'Prisudvikling for ugen' : 'Prisudvikling for dagen';
@@ -99,158 +87,22 @@ app.component("price-chart", {
     },
   },
   methods: {
-    formatPrice(value) {
-      return Number(value).toFixed(2).replace('.', ',');
-    },
-    formatHour(hour) {
-      return String(hour % 24).padStart(2, '0')
-    },
-    formatQuarterHour(interval) {
-      const normalizedInterval = interval % 96
-      const hour = Math.floor(normalizedInterval / 4)
-      const minute = (normalizedInterval % 4) * 15
-      return `${this.formatHour(hour)}:${String(minute).padStart(2, '0')}`
-    },
-    getPriceLevel(price) {
-      if (!Number.isFinite(price)) return 'Ingen prisdata'
-      if (price < this.priceThresholds.goodPrice) return 'God pris'
-      if (price > this.priceThresholds.expensivePrice) return 'Dyr pris'
-      return 'Middel pris'
-    },
-    getPriceColor(price) {
-      const priceLevel = this.getPriceLevel(price)
-      if (priceLevel === 'God pris') return '#07855f'
-      if (priceLevel === 'Dyr pris') return '#d74b4b'
-      return '#d78a00'
-    },
-    createQuarterHourlyTooltipRows(prices, startQuarterHour) {
-      return prices
-        .map(
-          (price, index) => Number.isFinite(price) ? `
-            <li>
-              <span>${this.formatQuarterHour(startQuarterHour + index)}–${this.formatQuarterHour(
-                startQuarterHour + index + 1,
-              )}</span>
-              <strong>${this.formatPrice(price)} kr./kWh</strong>
-            </li>` : '',
-        )
-        .join('')
-    },
-    createHourlyTooltipRows(prices) {
-      return prices
-        .map(
-          (price, hour) => Number.isFinite(price) ? `
-            <li>
-              <span>${this.formatHour(hour)}:00–${this.formatHour((hour + 1) % 24)}:00</span>
-              <strong>${this.formatPrice(price)} kr./kWh</strong>
-            </li>` : '',
-        )
-        .join('')
-    },
-    createTooltip({ series, seriesIndex, dataPointIndex }) {
-      const price = series[seriesIndex][dataPointIndex]
-      if (!Number.isFinite(price)) return ''
-
-      const label = this.chartData.categories[dataPointIndex]
-      if (this.activeView === 'week') {
-        const dayPrices = this.selectedWeekPrices[dataPointIndex] || []
-        const hourlyPrices = averageQuarterHourlyPrices(dayPrices)
-
-        return `
-          <div class="price-chart-tooltip">
-            <h3>${label}</h3>
-            <p class="price-chart-tooltip-summary">Dagsgennemsnit: ${this.formatPrice(price)} kr./kWh</p>
-            <strong>Gennemsnit pr. time</strong>
-            <ul>${this.createHourlyTooltipRows(hourlyPrices)}</ul>
-          </div>`
-      }
-
-      const dayPrices = this.displayedDayPrices
-      const [firstHour, firstMinute] = this.showQuarterHourly
-        ? this.quarterHourlyChartData.categories[0].split(':').map(Number)
-        : [0, 0]
-      const startQuarterHour = this.showQuarterHourly
-        ? firstHour * 4 + firstMinute / 15 + dataPointIndex
-        : dataPointIndex * 4
-      const hourStart = Math.floor(startQuarterHour / 4) * 4
-      const hourlyPrices = dayPrices.slice(hourStart, hourStart + 4)
-      const availableHourlyPrices = hourlyPrices.filter(Number.isFinite)
-      const hourlyAverage = availableHourlyPrices.length
-        ? availableHourlyPrices.reduce((total, quarterPrice) => total + quarterPrice, 0) /
-          availableHourlyPrices.length
-        : null
-      const summary = this.showQuarterHourly
-        ? `Pris i intervallet: ${this.formatPrice(price)} kr./kWh<br>Gennemsnit for timen: ${
-            hourlyAverage === null ? '—' : `${this.formatPrice(hourlyAverage)} kr./kWh`
-          }`
-        : `Timegennemsnit: ${this.formatPrice(price)} kr./kWh`
-
-      return `
-        <div class="price-chart-tooltip">
-          <h3>${label}</h3>
-          <p class="price-chart-tooltip-summary">${summary}</p>
-          <strong>Priser hvert 15. minut</strong>
-          <ul>${this.createQuarterHourlyTooltipRows(hourlyPrices, hourStart)}</ul>
-        </div>`
-    },
     createChartOptions(data) {
-      return {
-        chart: {
-          type: 'bar',
-          height: 260,
-          toolbar: { show: false },
-          fontFamily: 'inherit',
-          foreColor: '#71817c',
+      return createPriceChartOptions(data, {
+        chartColumnWidth: this.chartColumnWidth,
+        activeView: this.activeView,
+        showQuarterHourly: this.showQuarterHourly,
+        quarterHourlyCategories: this.quarterHourlyChartData.categories,
+        priceThresholds: this.priceThresholds,
+        tooltipState: {
+          chartData: this.chartData,
+          activeView: this.activeView,
+          selectedWeekPrices: this.selectedWeekPrices || [],
+          displayedDayPrices: this.displayedDayPrices,
+          showQuarterHourly: this.showQuarterHourly,
+          quarterHourlyCategories: this.quarterHourlyChartData.categories,
         },
-        series: [
-          {
-            name: 'Strømpris',
-            data: data.values,
-          },
-        ],
-        plotOptions: {
-          bar: {
-            horizontal: false,
-            distributed: true,
-            columnWidth: this.chartColumnWidth,
-            borderRadius: 3,
-          },
-        },
-        colors: data.values.map((price) => this.getPriceColor(price)),
-        legend: { show: false },
-        dataLabels: { enabled: false },
-        grid: {
-          borderColor: '#e8eeeb',
-          strokeDashArray: 0,
-          padding: { left: 8, right: 8 },
-        },
-        xaxis: {
-          categories: data.categories,
-          axisBorder: { show: false },
-          axisTicks: { show: false },
-          labels: {
-            rotate: this.activeView === 'week' ? 0 : -45,
-            formatter: (value) =>
-              this.activeView === 'day' &&
-              this.showQuarterHourly &&
-              value !== this.quarterHourlyChartData.categories[0] &&
-              !String(value).endsWith(':00')
-                ? ''
-                : value,
-            style: { fontSize: '10px' },
-          },
-        },
-        yaxis: {
-          min: 0,
-          labels: {
-            formatter: this.formatPrice,
-            style: { fontSize: '11px' },
-          },
-        },
-        tooltip: {
-          custom: (context) => this.createTooltip(context),
-        },
-      }
+      })
     },
     selectWeek(value) {
       const date = Array.isArray(value)
@@ -332,28 +184,13 @@ app.component("price-chart", {
       handler(data) {
           if (!this.priceChart) return
 
+          const options = this.createChartOptions(data)
           this.priceChart.updateOptions({
-            series: [{ name: 'Strømpris', data: data.values }],
-            colors: data.values.map((price) => this.getPriceColor(price)),
-            plotOptions: {
-              bar: {
-                columnWidth: this.chartColumnWidth,
-              },
-            },
-            xaxis: {
-              categories: data.categories,
-              labels: {
-                rotate: this.activeView === 'week' ? 0 : -45,
-                formatter: (value) =>
-                  this.activeView === 'day' &&
-                  this.showQuarterHourly &&
-                  value !== this.quarterHourlyChartData.categories[0] &&
-                  !String(value).endsWith(':00')
-                    ? ''
-                    : value,
-                style: { fontSize: '10px' },
-              },
-            },
+            series: options.series,
+            colors: options.colors,
+            plotOptions: options.plotOptions,
+            xaxis: options.xaxis,
+            tooltip: options.tooltip,
           })
         },
         deep: true,
@@ -362,7 +199,9 @@ app.component("price-chart", {
       handler() {
         if (!this.priceChart) return
         this.priceChart.updateOptions({
-          colors: this.chartData.values.map((price) => this.getPriceColor(price)),
+          colors: this.chartData.values.map((price) =>
+            getChartPriceColor(price, this.priceThresholds),
+          ),
         })
       },
       deep: true,
