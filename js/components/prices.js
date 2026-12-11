@@ -31,7 +31,10 @@ app.component("price-summary", {
               </strong>
               end dagens gennemsnit.
             </template>
-            <span v-else>Prisen er på niveau med dagens gennemsnit.</span>
+            <span v-else-if="currentPrice.currentPriceAvailable">
+              Prisen er på niveau med dagens gennemsnit.
+            </span>
+            <span v-else>Ingen prisdata for dette interval.</span>
           </div>
         </section>
 

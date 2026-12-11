@@ -15,13 +15,18 @@ app.component("strom-view", {
       if (!this.dailyPrices) return null
 
       const prices = this.dailyPrices
-      const hourlyPrices = averageQuarterHourlyPrices(prices)
-      const averagePrice =
-        hourlyPrices.reduce((total, price) => total + price, 0) / hourlyPrices.length
-      const priceNow = prices[this.currentQuarterHour]
-      const isGoodPrice = priceNow <= averagePrice
+      const availablePrices = prices.filter(Number.isFinite)
+      if (availablePrices.length === 0) return null
 
-      const cheapestPrice = Math.min(...prices)
+      const hourlyPrices = averageQuarterHourlyPrices(prices)
+      const availableHourlyPrices = hourlyPrices.filter(Number.isFinite)
+      const averagePrice =
+        availableHourlyPrices.reduce((total, price) => total + price, 0) / availableHourlyPrices.length
+      const priceNow = prices[this.currentQuarterHour]
+      const currentPriceAvailable = Number.isFinite(priceNow)
+      const isGoodPrice = currentPriceAvailable && priceNow <= averagePrice
+
+      const cheapestPrice = Math.min(...availablePrices)
       const cheapestIntervals = prices.reduce((intervals, price, index) => {
         if (price === cheapestPrice) intervals.push(index)
         return intervals
@@ -33,7 +38,7 @@ app.component("strom-view", {
         ? '24:00'
         : this.formatQuarterHour(cheapestIndex + 1)
       const priceDifferencePercent =
-        averagePrice === 0
+        !currentPriceAvailable || averagePrice === 0
           ? null
           : Math.round((Math.abs(averagePrice - priceNow) / Math.abs(averagePrice)) * 100)
 
@@ -49,6 +54,7 @@ app.component("strom-view", {
           goodPrice: this.formatPrice(this.priceThresholds.goodPrice),
           expensivePrice: this.formatPrice(this.priceThresholds.expensivePrice),
           currentPrice: this.formatPrice(priceNow),
+          currentPriceAvailable,
           currentPeriod: `${this.formatQuarterHour(this.currentQuarterHour)}–${this.formatQuarterHour(
             nextQuarterHour,
           )}`,
@@ -69,7 +75,7 @@ app.component("strom-view", {
   },
   methods: {
     formatPrice(price) {
-      return Number(price).toFixed(2).replace('.', ',');
+      return Number.isFinite(price) ? price.toFixed(2).replace('.', ',') : '—'
     },
     formatHour(hour) {
       return String(hour).padStart(2, '0');
@@ -101,8 +107,6 @@ app.component("strom-view", {
       const priceArea = profileData.profile ? profileData.profile.priceArea : 'DK1'
       const prices = await fetchPricesForPeriod(today, 'day', priceArea)
       const { goodPrice, expensivePrice } = profileData.priceThresholds
-      
-      console.log(!Number.isFinite(goodPrice), !Number.isFinite(expensivePrice), goodPrice >= expensivePrice, !Array.isArray(prices), prices.length !== 96, prices.some((price) => !Number.isFinite(price)))
 
       if (
         !Number.isFinite(goodPrice) ||
@@ -110,7 +114,8 @@ app.component("strom-view", {
         goodPrice >= expensivePrice ||
         !Array.isArray(prices) ||
         prices.length !== 96 ||
-        prices.some((price) => !Number.isFinite(price))
+        prices.some((price) => price !== null && !Number.isFinite(price)) ||
+        !prices.some(Number.isFinite)
       ) {
         throw new Error('Daily prices and profile thresholds must be valid.')
       }

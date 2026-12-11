@@ -25,7 +25,10 @@ function averageQuarterHourlyPrices(quarterHourlyPrices) {
 
   for (let index = 0; index < quarterHourlyPrices.length; index += pricesPerHour) {
     const hourPrices = quarterHourlyPrices.slice(index, index + pricesPerHour)
-    const averagePrice = hourPrices.reduce((total, price) => total + price, 0) / hourPrices.length
+    const availablePrices = hourPrices.filter(Number.isFinite)
+    const averagePrice = availablePrices.length
+      ? availablePrices.reduce((total, price) => total + price, 0) / availablePrices.length
+      : null
     hourlyPrices.push(averagePrice)
   }
 
@@ -43,8 +46,9 @@ function createWeekChartData(date, weeklyPrices) {
     const currentDay = new Date(firstDay)
     currentDay.setDate(firstDay.getDate() + day)
     const hourlyPrices = averageQuarterHourlyPrices(weeklyPrices[day] || [])
-    const averagePrice = hourlyPrices.length
-      ? hourlyPrices.reduce((total, price) => total + price, 0) / hourlyPrices.length
+    const availablePrices = hourlyPrices.filter(Number.isFinite)
+    const averagePrice = availablePrices.length
+      ? availablePrices.reduce((total, price) => total + price, 0) / availablePrices.length
       : null
     const weekday = new Intl.DateTimeFormat('da-DK', { weekday: 'short' }).format(currentDay)
 
