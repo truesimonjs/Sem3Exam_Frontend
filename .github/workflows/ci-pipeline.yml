@@ -34,14 +34,11 @@ jobs:
     - name: Byg koden
       run: dotnet build tests/selenium/selenium.csproj --no-restore
 
-    - name: Start frontend og kør Selenium Tests
+    - name: Start frontend
+      working-directory: frontend
       run: |
-        python3 -m http.server 5500 --directory frontend &
-        SERVER_PID=$!
-        trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
-
+        python3 -m http.server 5500 &
         sleep 5
 
-        curl --fail http://localhost:5500/
-
-        dotnet test tests/selenium/selenium.csproj --no-build --verbosity normal
+    - name: Kør Selenium Tests
+      run: dotnet test tests/selenium/selenium.csproj --no-build --verbosity normal
